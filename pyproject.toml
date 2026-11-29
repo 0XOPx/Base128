@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "base128lib"
+version = "1.0.0"
+description = "Zero-dependency Base128 encoding and decoding library"
+readme = "README.md"
+license = { text = "WTFPL" }
+requires-python = ">=3.8"
+authors = [{ name = "OXOP" }]
+
+[tool.setuptools]
+package-dir = { "" = "python" }
+py-modules = ["base128"]
