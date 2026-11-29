@@ -61,6 +61,33 @@ jobs:
           name: release-stage-python
           path: release-python/*
           retention-days: 1
+  windows:
+    name: Build Windows Release Binaries
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build with MinGW-w64
+        shell: pwsh
+        run: |
+          gcc -O2 -Wall -Wextra -std=c11 -Iinclude -c src/base128.c -o base128.o
+          ar rcs libbase128.a base128.o
+          gcc -O2 -Wall -Wextra -std=c11 -Iinclude src/main.c libbase128.a -o base128_cli.exe
+          .\base128_cli.exe
+
+      - name: Stage Windows binaries
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path stage-win | Out-Null
+          Copy-Item include\base128.h, libbase128.a, base128_cli.exe -Destination stage-win
+
+      - name: Upload Windows release stage
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-stage-windows
+          path: stage-win/*
+          retention-days: 1
 
   release:
     name: Publish GitHub Release
