@@ -89,22 +89,28 @@ jobs:
           path: stage-win/*
           retention-days: 1
 
-  release:
+release:
     name: Publish GitHub Release
-    needs: [ c, python ]
+    needs: [ c, windows, python ]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Prepare release bundle
-        run: mkdir -p bundle/c bundle/python
+        run: mkdir -p bundle/c bundle/windows bundle/python
 
       - name: Download C artifacts
         uses: actions/download-artifact@v4
         with:
           name: release-stage-c
           path: bundle/c
+
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-stage-windows
+          path: bundle/windows
 
       - name: Download Python artifacts
         uses: actions/download-artifact@v4
@@ -114,17 +120,18 @@ jobs:
 
       - name: Package archives
         run: |
-          cp README.md LICENSE bundle/
+          cp README.md LICENSE bundle/c/
+          cp README.md LICENSE bundle/windows/
           mkdir -p release-assets
           cp bundle/python/* release-assets/
-          cd bundle
-          zip -r ../release-assets/base128lib-linux-x64.zip .
-          tar -czf ../release-assets/base128lib-linux-x64.tar.gz .
+          (cd bundle/c && zip -r ../../release-assets/base128lib-linux-x64.zip . && tar -czf ../../release-assets/base128lib-linux-x64.tar.gz .)
+          (cd bundle/windows && zip -r ../../release-assets/base128lib-windows-x64.zip .)
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
           name: Base128Lib ${{ inputs.tag || github.ref_name }}
           generate_release_notes: true
+          fail_on_unmatched_files: true
           files: release-assets/*
