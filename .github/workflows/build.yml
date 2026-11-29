@@ -1,0 +1,93 @@
+name: Build Base128Lib
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+jobs:
+  c:
+    name: Build C Library & CLI
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build static library and CLI
+        run: make
+
+      - name: Run C self-test
+        run: ./base128_cli
+
+      - name: Stage C build files
+        run: |
+          mkdir -p staging/c/include staging/c/lib staging/c/bin
+          cp include/base128.h staging/c/include/
+          cp libbase128.a staging/c/lib/
+          cp base128_cli staging/c/bin/
+
+      - name: Upload C staging files
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage-c
+          path: staging/c
+          retention-days: 1
+
+  python:
+    name: Build Python Package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Run Python self-test
+        run: python python/base128.py
+
+      - name: Build wheel and sdist
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --outdir staging/python
+
+      - name: Upload Python staging files
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage-python
+          path: staging/python
+          retention-days: 1
+
+  artifact:
+    name: Package Combined Artifact
+    needs: [ c, python ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download C staging files
+        uses: actions/download-artifact@v4
+        with:
+          name: stage-c
+          path: dist/base128lib/c
+
+      - name: Download Python staging files
+        uses: actions/download-artifact@v4
+        with:
+          name: stage-python
+          path: dist/base128lib/python
+
+      - name: Copy docs and license
+        run: |
+          cp README.md LICENSE dist/base128lib/
+
+      - name: Upload final build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: base128lib-build
+          path: dist/base128lib
